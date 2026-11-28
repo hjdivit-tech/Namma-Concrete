@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7F7F5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Namma Concrete" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Dashboard | Namma Concrete</title>
+  <link rel="icon" href="icons/favicon-32.png" />
+  <link rel="stylesheet" href="vendor/fonts/fonts.css" />
+  <link rel="stylesheet" href="vendor/fa/all.min.css" />
+  <link rel="stylesheet" href="nc.css" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+</head>
+<body>
+  <header class="topbar">
+    <img src="Assests/logo-trim.png" alt="Namma Concrete" class="logo" />
+    <div class="spacer"></div>
+    <span id="who" class="muted" style="font-size:.9rem;font-weight:600"></span>
+    <button class="icon-btn" data-logout aria-label="Log out"><i class="fa-solid fa-right-from-bracket"></i></button>
+  </header>
+
+  <main class="page wide">
+    <div id="loading" class="loading"><span class="spinner"></span></div>
+
+    <div id="app" hidden>
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="orders"><i class="fa-solid fa-clipboard-list"></i> Orders <span class="badge-count" id="open-badge" hidden></span></button>
+        <button class="tab" data-tab="ranking"><i class="fa-solid fa-trophy"></i> Ranking</button>
+        <button class="tab" data-tab="members" data-owner-only hidden><i class="fa-solid fa-users"></i> Dealers</button>
+      </nav>
+
+      <!-- ORDERS -->
+      <section id="tab-orders">
+        <div class="stats">
+          <div class="card stat"><b id="st-open">0</b><span>Open orders</span></div>
+          <div class="card stat"><b id="st-today">0</b><span>Deliveries today</span></div>
+          <div class="card stat"><b id="st-month">0</b><span>m³ done this month</span></div>
+        </div>
+        <div class="toolbar">
+          <div class="seg" id="order-filter">
+            <button data-f="received" class="active">Open</button>
+            <button data-f="completed">Completed</button>
+            <button data-f="all">All</button>
+          </div>
+          <input id="order-search" class="input" type="search" placeholder="Search dealer, order no, site…" />
+        </div>
+        <div class="order-list" id="staff-orders"></div>
+      </section>
+
+      <!-- RANKING -->
+      <section id="tab-ranking" hidden>
+        <div class="toolbar">
+          <div class="month-nav">
+            <button class="icon-btn" id="rank-prev" aria-label="Previous month"><i class="fa-solid fa-chevron-left"></i></button>
+            <strong id="rank-month"></strong>
+            <button class="icon-btn" id="rank-next" aria-label="Next month"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+          <span class="muted" style="font-size:.9rem">Completed m³ by dealer</span>
+        </div>
+        <div class="order-list" id="rank-list"></div>
+      </section>
+
+      <!-- MEMBERS (owner only) -->
+      <section id="tab-members" hidden>
+        <div class="toolbar">
+          <button class="btn btn-primary" id="add-member"><i class="fa-solid fa-user-plus"></i> Add person</button>
+          <div class="month-nav" style="margin-left:auto">
+            <span class="muted" style="font-size:.9rem">Targets for</span>
+            <button class="icon-btn" id="tg-prev" aria-label="Previous month"><i class="fa-solid fa-chevron-left"></i></button>
+            <strong id="tg-month"></strong>
+            <button class="icon-btn" id="tg-next" aria-label="Next month"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+        <div id="member-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="vendor/supabase.js"></script>
+  <script src="portal-config.js"></script>
+  <script src="portal.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var $ = function (id) { return document.getElementById(id); };
+    var me = null, isOwner = false;
+    var orders = [], filter = "received", search = "";
+    var rankMonth = NC.monthStart(0), tgMonth = NC.monthStart(0);
+    var members = [], targets = {};
+    var currentTab = "orders";
+
+    /* ---------------- tabs ---------------- */
+    function showTab(t) {
+      currentTab = t;
+      document.querySelectorAll(".tab").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-tab") === t); });
+      ["orders", "ranking", "members"].forEach(function (x) { $("tab-" + x).hidden = x !== t; });
+      if (t === "ranking") loadRanking();
+      if (t === "members") loadMembers();
+    }
+    document.querySelector(".tabs").addEventListener("click", function (e) {
+      var b = e.target.closest(".tab");
+      if (b) showTab(b.getAttribute("data-tab"));
+    });
+    NC.backHandlers.push(function () {
+      if (currentTab !== "orders") { showTab("orders"); return true; }
+      return false;
+    });
+
+    /* ---------------- orders ---------------- */
+    var SELECT = "*, dealer:profiles!orders_dealer_id_fkey(full_name,business_name,phone), " +
+                 "completer:profiles!orders_completed_by_fkey(full_name)";
+
+    function loadOrders() {
+      // open orders (any age) + everything from the last 120 days
+      var since = new Date(Date.now() - 120 * 864e5).toISOString();
+      return NC.sb.from("orders").select(SELECT)
+        .or("status.eq.received,created_at.gte." + since)
+        .order("created_at", { ascending: false }).limit(500)
+        .then(function (r) {
+          if (r.error) throw r.error;
+          orders = r.data || [];
+          renderOrders();
+          renderStats();
+        });
+    }
+
+    function renderStats() {
+      var today = NC.localISO(), monthStart = NC.monthStart(0);
+      var open = orders.filter(function (o) { return o.status === "received"; });
+      $("st-open").textContent = open.length;
+      $("open-badge").hidden = !open.length;
+      $("open-badge").textContent = open.length;
+      $("st-today").textContent = open.filter(function (o) { return o.delivery_date === today; }).length;
+      var m3 = orders.filter(function (o) {
+        return o.status === "completed" && o.completed_at && NC.localISO(new Date(o.completed_at)) >= monthStart;
+      }).reduce(function (s, o) { return s + Number(o.delivered_m3 != null ? o.delivered_m3 : o.quantity_m3); }, 0);
+      $("st-month").textContent = NC.fmtQty(m3);
+    }
+
+    function matches(o) {
+      if (filter !== "all" && o.status !== filter) return false;
+      if (!search) return true;
+      var d = o.dealer || {};
+      return [o.order_no, d.full_name, d.business_name, d.phone, o.site_location, o.contact_name, o.contact_phone, o.grade]
+        .join(" ").toLowerCase().indexOf(search) !== -1;
+    }
+
+    function renderOrders() {
+      var list = orders.filter(matches);
+      if (!list.length) {
+        $("staff-orders").innerHTML = '<div class="empty"><i class="fa-solid fa-inbox"></i>No orders here.</div>';
+        return;
+      }
+      $("staff-orders").innerHTML = list.map(function (o) {
+        var d = o.dealer || {};
+        var qty = NC.fmtQty(o.quantity_m3) + " m³";
+        if (o.delivered_m3 != null && Number(o.delivered_m3) !== Number(o.quantity_m3)) {
+          qty += ' <small class="muted">(delivered ' + NC.fmtQty(o.delivered_m3) + ")</small>";
+        }
+        var overdue = o.status === "received" && o.delivery_date < NC.localISO();
+        return '<div class="card order-item"><div class="staff-order"><div>' +
+          '<div class="top" style="justify-content:flex-start;gap:.6rem"><span class="order-no">' + NC.esc(o.order_no) + "</span>" +
+          '<span class="status ' + o.status + '">' + (o.status === "received" ? "Open" : o.status === "completed" ? "Completed" : "Cancelled") + "</span>" +
+          (overdue ? '<span class="status cancelled">Date passed</span>' : "") + "</div>" +
+          '<div class="order-main">' + NC.esc(o.grade) + " · " + qty + "</div>" +
+          '<div class="who" style="margin-top:.3rem">' + NC.esc(d.full_name || "Dealer") +
+          (d.business_name ? " <small>· " + NC.esc(d.business_name) + "</small>" : "") +
+          ' · <a class="tel" href="' + NC.telHref(d.phone) + '">' + NC.esc(NC.fmtPhone(d.phone)) + "</a></div>" +
+          '<div class="order-meta">' +
+          '<div><i class="fa-solid fa-truck"></i>Delivery ' + NC.esc(NC.fmtDate(o.delivery_date)) + "</div>" +
+          '<div><i class="fa-solid fa-location-dot"></i>' + NC.esc(o.site_location) + "</div>" +
+          '<div><i class="fa-solid fa-user"></i>Site: ' + NC.esc(o.contact_name) + ' · <a class="tel" href="' + NC.telHref(o.contact_phone) + '">' + NC.esc(NC.fmtPhone(o.contact_phone)) + "</a></div>" +
+          (o.notes ? '<div><i class="fa-solid fa-note-sticky"></i>' + NC.esc(o.notes) + "</div>" : "") +
+          '<div><i class="fa-regular fa-clock"></i>Placed ' + NC.esc(NC.fmtDateTime(o.created_at)) + "</div>" +
+          "</div>" +
+          (o.status === "completed"
+            ? '<div class="done-by"><i class="fa-solid fa-circle-check"></i> Completed by ' + NC.esc((o.completer && o.completer.full_name) || "—") +
+              ", " + NC.esc(NC.fmtDateTime(o.completed_at)) + "</div>" : "") +
+          (isOwner && o.status !== "cancelled"
+            ? '<div class="actions"><button class="btn btn-ghost btn-sm" data-act="qty" data-id="' + o.id + '"><i class="fa-solid fa-pen"></i> Delivered qty</button>' +
+              '<button class="btn btn-danger btn-sm" data-act="cancel" data-id="' + o.id + '"><i class="fa-solid fa-ban"></i> Cancel</button></div>'
+            : isOwner && o.status === "cancelled"
+            ? '<div class="actions"><button class="btn btn-ghost btn-sm" data-act="restore" data-id="' + o.id + '">Restore</button></div>' : "") +
+          "</div>" +
+          (o.status !== "cancelled"
+            ? '<label class="done-toggle"><input type="checkbox" data-done="' + o.id + '"' + (o.status === "completed" ? " checked" : "") +
+              ' aria-label="Mark ' + NC.esc(o.order_no) + ' completed" />Done</label>' : "") +
+          "</div></div>";
+      }).join("");
+    }
+
+    $("order-filter").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-f]");
+      if (!b) return;
+      filter = b.getAttribute("data-f");
+      this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("active", x === b); });
+      renderOrders();
+    });
+    $("order-search").addEventListener("input", function () { search = this.value.trim().toLowerCase(); renderOrders(); });
+
+    function byId(id) { return orders.filter(function (o) { return String(o.id) === String(id); })[0]; }
+
+    function replaceOrder(updated) {
+      var old = byId(updated.id);
+      if (old) {
+        Object.keys(updated).forEach(function (k) { old[k] = updated[k]; });
+        if (updated.status === "completed" && !old.completer) old.completer = { full_name: me.full_name };
+        if (updated.status !== "completed") old.completer = null;
+      }
+      renderOrders(); renderStats();
+    }
+
+    $("staff-orders").addEventListener("change", function (e) {
+      var cb = e.target.closest("input[data-done]");
+      if (!cb) return;
+      var o = byId(cb.getAttribute("data-done"));
+      var want = cb.checked;
+      cb.checked = !want; // wait for confirmation
+      NC.confirm(
+        want ? "Mark " + o.order_no + " completed?" : "Re-open " + o.order_no + "?",
+        want ? "The dealer will get a WhatsApp that the order is completed, and it counts towards their monthly target."
+             : "The order will move back to Open and stop counting towards the target.",
+        want ? "Mark completed" : "Re-open"
+      ).then(function (ok) {
+        if (!ok) return;
+        cb.disabled = true;
+        NC.sb.rpc("set_order_completed", { p_order_id: o.id, p_completed: want }).then(function (r) {
+          cb.disabled = false;
+          if (r.error) { NC.toast(NC.errText(r.error), "err"); return; }
+          replaceOrder(r.data);
+          NC.toast(want ? o.order_no + " marked completed" : o.order_no + " re-opened", "ok");
+        });
+      });
+    });
+
+    $("staff-orders").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-act]");
+      if (!b) return;
+      var o = byId(b.getAttribute("data-id"));
+      var act = b.getAttribute("data-act");
+      if (act === "qty") {
+        var s = NC.openSheet(
+          '<div class="sheet-head"><h2>Delivered quantity · ' + NC.esc(o.order_no) + "</h2>" +
+          '<button class="icon-btn" data-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>' +
+          '<p class="muted" style="margin-top:0">Ordered ' + NC.fmtQty(o.quantity_m3) + " m³. Only change this if a different quantity was actually delivered.</p>" +
+          '<label class="field"><span>Delivered (m³)</span><input id="dq" class="input" type="number" inputmode="decimal" step="any" min="0" value="' +
+          (o.delivered_m3 != null ? o.delivered_m3 : o.quantity_m3) + '" /></label>' +
+          '<label class="field" style="display:flex;gap:.6rem;align-items:center"><input id="dq-done" type="checkbox" style="width:22px;height:22px"' +
+          (o.status === "completed" ? " checked" : "") + ' /> <span style="margin:0">Mark as completed</span></label>' +
+          '<button class="btn btn-primary btn-block" id="dq-save">Save</button>'
+        );
+        s.el.querySelector("#dq-save").addEventListener("click", function () {
+          var v = parseFloat(s.el.querySelector("#dq").value);
+          if (!(v >= 0)) { NC.toast("Enter a valid quantity", "err"); return; }
+          this.disabled = true;
+          NC.sb.rpc("set_order_completed", {
+            p_order_id: o.id, p_completed: s.el.querySelector("#dq-done").checked, p_delivered_m3: v,
+          }).then(function (r) {
+            if (r.error) { NC.toast(NC.errText(r.error), "err"); s.el.querySelector("#dq-save").disabled = false; return; }
+            s.close(); replaceOrder(r.data); NC.toast("Saved", "ok");
+          });
+        });
+      } else if (act === "cancel" || act === "restore") {
+        var cancel = act === "cancel";
+        NC.confirm(cancel ? "Cancel " + o.order_no + "?" : "Restore " + o.order_no + "?",
+          cancel ? "Use this for duplicates or orders the dealer called off. It won't count anywhere." : "The order goes back to Open.",
+          cancel ? "Cancel order" : "Restore", cancel).then(function (ok) {
+          if (!ok) return;
+          NC.sb.rpc("set_order_cancelled", { p_order_id: o.id, p_cancelled: cancel }).then(function (r) {
+            if (r.error) { NC.toast(NC.errText(r.error), "err"); return; }
+            replaceOrder(r.data);
+          });
+        });
+      }
+    });
+
+    /* ---------------- ranking ---------------- */
+    function loadRanking() {
+      $("rank-month").textContent = NC.fmtMonth(rankMonth);
+      $("rank-next").disabled = rankMonth >= NC.monthStart(0);
+      $("rank-list").innerHTML = '<div class="loading"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+      NC.sb.rpc("dealer_ranking", { p_month: rankMonth }).then(function (r) {
+        if (r.error) { $("rank-list").innerHTML = '<div class="error-box">' + NC.esc(NC.errText(r.error)) + "</div>"; return; }
+        var rows = r.data || [];
+        if (!rows.length) { $("rank-list").innerHTML = '<div class="empty"><i class="fa-solid fa-users"></i>No dealers yet.</div>'; return; }
+        var top = Math.max.apply(null, rows.map(function (x) { return Number(x.completed_m3); }).concat([1]));
+        $("rank-list").innerHTML = rows.map(function (x) {
+          var m3 = Number(x.completed_m3), t = x.target_m3 == null ? null : Number(x.target_m3);
+          var medal = m3 > 0 && x.rank <= 3 ? ["🥇", "🥈", "🥉"][x.rank - 1] : "#" + x.rank;
+          var pct = t ? Math.min(100, Math.round((m3 / t) * 100)) : Math.round((m3 / top) * 100);
+          return '<div class="card rank-row">' +
+            '<div class="rank-pos">' + medal + "</div>" +
+            "<div><div class=\"who\" style=\"font-weight:700\">" + NC.esc(x.full_name) +
+            (x.business_name ? ' <small class="muted">· ' + NC.esc(x.business_name) + "</small>" : "") + "</div>" +
+            '<div class="muted" style="font-size:.85rem">' + x.orders_completed + " orders" +
+            (t ? " · target " + NC.fmtQty(t) + " m³ (" + pct + "%)" : " · no target") + "</div>" +
+            '<div class="rank-bar' + (t && m3 >= t ? " hit" : "") + '"><span style="width:' + pct + '%"></span></div></div>' +
+            '<div class="rank-m3">' + NC.fmtQty(m3) + "<small>m³</small></div></div>";
+        }).join("");
+      });
+    }
+    $("rank-prev").addEventListener("click", function () { rankMonth = NC.addMonths(rankMonth, -1); loadRanking(); });
+    $("rank-next").addEventListener("click", function () {
+      if (rankMonth < NC.monthStart(0)) { rankMonth = NC.addMonths(rankMonth, 1); loadRanking(); }
+    });
+
+    /* ---------------- members + targets (owner) ---------------- */
+    function loadMembers() {
+      $("tg-month").textContent = NC.fmtMonth(tgMonth);
+      $("member-list").innerHTML = '<div class="loading"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+      return Promise.all([
+        NC.sb.from("profiles").select("*").order("role").order("full_name"),
+        NC.sb.from("targets").select("*").eq("month", tgMonth),
+      ]).then(function (res) {
+        if (res[0].error) throw res[0].error;
+        members = res[0].data || [];
+        targets = {};
+        (res[1].data || []).forEach(function (t) { targets[t.dealer_id] = t.target_m3; });
+        renderMembers();
+      }).catch(function (e) {
+        $("member-list").innerHTML = '<div class="error-box">' + NC.esc(NC.errText(e)) + "</div>";
+      });
+    }
+
+    function renderMembers() {
+      var groups = [["dealer", "Dealers"], ["board", "Board (office)"], ["owner", "Owner"]];
+      $("member-list").innerHTML = groups.map(function (g) {
+        var rows = members.filter(function (m) { return m.role === g[0]; });
+        if (!rows.length && g[0] !== "dealer") return "";
+        return '<div class="group-title">' + g[1] + " (" + rows.length + ")</div>" +
+          (rows.length ? '<div class="order-list">' + rows.map(function (m) {
+            var t = targets[m.id];
+            return '<div class="card member-row' + (m.active ? "" : " inactive") + '"><div>' +
+              '<div style="font-weight:700">' + NC.esc(m.full_name) + '<span class="role-badge ' + m.role + '">' + m.role + "</span>" +
+              (m.active ? "" : ' <span class="status cancelled">Access off</span>') + "</div>" +
+              '<div class="muted" style="font-size:.9rem">' + NC.esc(NC.fmtPhone(m.phone)) +
+              (m.business_name ? " · " + NC.esc(m.business_name) : "") + (m.user_id ? "" : " · not logged in yet") + "</div>" +
+              (m.role === "dealer" && m.active
+                ? '<div class="target-inline"><span class="muted" style="font-size:.88rem">Target ' + NC.esc(NC.fmtMonth(tgMonth)) + "</span>" +
+                  '<input class="input" type="number" inputmode="decimal" min="0" step="any" placeholder="m³" data-target="' + m.id + '" value="' + (t != null ? t : "") + '" />' +
+                  '<span class="muted">m³</span><button class="btn btn-ghost btn-sm" data-save-target="' + m.id + '">Save</button></div>'
+                : "") +
+              "</div>" +
+              '<button class="btn btn-ghost btn-sm" data-edit="' + m.id + '"><i class="fa-solid fa-pen"></i> Edit</button></div>';
+          }).join("") + "</div>"
+          : '<div class="empty">No dealers yet. Tap “Add person”.</div>');
+      }).join("");
+    }
+
+    $("member-list").addEventListener("click", function (e) {
+      var ed = e.target.closest("[data-edit]");
+      if (ed) { memberSheet(members.filter(function (m) { return m.id === ed.getAttribute("data-edit"); })[0]); return; }
+      var st = e.target.closest("[data-save-target]");
+      if (st) {
+        var id = st.getAttribute("data-save-target");
+        var input = $("member-list").querySelector('input[data-target="' + id + '"]');
+        var v = parseFloat(input.value);
+        if (!(v >= 0)) { NC.toast("Enter the target in m³", "err"); input.focus(); return; }
+        st.disabled = true;
+        NC.sb.rpc("set_target", { p_dealer_id: id, p_month: tgMonth, p_target_m3: v }).then(function (r) {
+          st.disabled = false;
+          if (r.error) { NC.toast(NC.errText(r.error), "err"); return; }
+          targets[id] = r.data.target_m3;
+          NC.toast("Target saved", "ok");
+        });
+      }
+    });
+    $("tg-prev").addEventListener("click", function () { tgMonth = NC.addMonths(tgMonth, -1); loadMembers(); });
+    $("tg-next").addEventListener("click", function () { tgMonth = NC.addMonths(tgMonth, 1); loadMembers(); });
+    $("add-member").addEventListener("click", function () { memberSheet(null); });
+
+    function memberSheet(m) {
+      var isNew = !m;
+      m = m || { role: "dealer", active: true };
+      var s = NC.openSheet(
+        '<div class="sheet-head"><h2>' + (isNew ? "Add person" : "Edit " + NC.esc(m.full_name)) + "</h2>" +
+        '<button class="icon-btn" data-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>' +
+        '<div id="m-err" class="error-box" hidden></div>' +
+        '<label class="field"><span>Mobile number (WhatsApp)</span><div class="input-group"><span class="prefix">+91</span>' +
+        '<input id="m-phone" class="input" type="tel" inputmode="numeric" maxlength="14" ' + (isNew ? "" : "readonly") +
+        ' value="' + NC.esc(String(m.phone || "").replace(/^91/, "")) + '" /></div>' +
+        (isNew ? "<small>They log in with this number. The code is sent on WhatsApp.</small>" : "<small>To change the number, add the person again with the new number and turn this one off.</small>") + "</label>" +
+        '<label class="field"><span>Name</span><input id="m-name" class="input" type="text" value="' + NC.esc(m.full_name || "") + '" /></label>' +
+        '<label class="field"><span>Business / shop name (optional)</span><input id="m-biz" class="input" type="text" value="' + NC.esc(m.business_name || "") + '" /></label>' +
+        '<label class="field"><span>Email (optional)</span><input id="m-email" class="input" type="email" value="' + NC.esc(m.email || "") + '" /></label>' +
+        '<label class="field"><span>Role</span><select id="m-role" class="input">' +
+        [["dealer", "Dealer — orders concrete"], ["board", "Board — sees all orders, ticks completed"], ["owner", "Owner — full access"]]
+          .map(function (r) { return '<option value="' + r[0] + '"' + (m.role === r[0] ? " selected" : "") + ">" + r[1] + "</option>"; }).join("") +
+        "</select></label>" +
+        '<label class="field" style="display:flex;gap:.6rem;align-items:center"><input id="m-active" type="checkbox" style="width:22px;height:22px"' +
+        (m.active ? " checked" : "") + ' /> <span style="margin:0">Allowed to log in</span></label>' +
+        '<button class="btn btn-primary btn-block" id="m-save">' + (isNew ? "Add & allow login" : "Save") + "</button>"
+      );
+      var q = function (sel) { return s.el.querySelector(sel); };
+      q("#m-save").addEventListener("click", function () {
+        var err = q("#m-err"); err.hidden = true;
+        var phone = q("#m-phone").value, name = q("#m-name").value.trim();
+        if (!NC.validPhone(phone)) { err.textContent = "Enter a valid 10-digit mobile number."; err.hidden = false; return; }
+        if (name.length < 2) { err.textContent = "Enter the name."; err.hidden = false; return; }
+        var btn = this; btn.disabled = true;
+        NC.sb.rpc("save_member", {
+          p_phone: phone, p_full_name: name, p_role: q("#m-role").value,
+          p_business_name: q("#m-biz").value.trim() || null, p_email: q("#m-email").value.trim() || null,
+          p_active: q("#m-active").checked,
+        }).then(function (r) {
+          btn.disabled = false;
+          if (r.error) {
+            var t = NC.errText(r.error);
+            if (/email/.test(t) && /check/.test(t)) t = "That email doesn't look right.";
+            err.textContent = t; err.hidden = false; return;
+          }
+          s.close();
+          NC.toast(isNew ? name + " can now log in" : "Saved", "ok");
+          loadMembers();
+        });
+      });
+    }
+
+    /* ---------------- live updates ---------------- */
+    function subscribe() {
+      NC.sb.channel("all-orders")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, function (p) {
+          NC.toast("New order " + (p.new && p.new.order_no ? p.new.order_no : "") + " received", "ok");
+          if (navigator.vibrate) navigator.vibrate(200);
+          loadOrders();
+        })
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders" }, function () { loadOrders(); })
+        .subscribe();
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) loadOrders(); });
+    }
+
+    /* ---------------- start ---------------- */
+    NC.guard(["owner", "board"]).then(function (p) {
+      me = p;
+      isOwner = p.role === "owner";
+      $("who").textContent = p.full_name + " · " + (isOwner ? "Owner" : "Board");
+      document.querySelectorAll("[data-owner-only]").forEach(function (el) { el.hidden = !isOwner; });
+      $("loading").hidden = true;
+      $("app").hidden = false;
+      return loadOrders().then(subscribe);
+    }).catch(function (e) {
+      if (e && /no session|wrong page|no profile|not configured/.test(e.message)) return;
+      $("loading").innerHTML = '<div class="error-box">' + NC.esc(NC.errText(e)) + "</div>";
+    });
+  })();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

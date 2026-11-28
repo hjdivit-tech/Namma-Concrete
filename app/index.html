@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7F7F5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Namma Concrete" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="description" content="Order ready-mix concrete (M5 to M40) from Namma Concrete, Hassan. Delivered to your site across Karnataka." />
+  <title>Namma Concrete | Ready-Mix Concrete</title>
+  <link rel="icon" href="icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="vendor/fonts/fonts.css" />
+  <link rel="stylesheet" href="nc.css" />
+</head>
+<body>
+  <main class="app" id="app">
+
+    <!-- ================= HOME ================= -->
+    <section class="view" id="v-home" data-view="home">
+      <div class="appbar">
+        <img src="Assests/logo-trim.png" alt="Namma Concrete" class="logo" />
+        <div class="actions">
+          <button class="round-btn" data-toggle-lang aria-label="Change language"><span class="kn-glyph" data-lang-glyph>ಕ</span></button>
+          <a class="round-btn red" data-call aria-label="Call us"><svg class="ic sm"><use href="#i-phone"></use></svg></a>
+        </div>
+      </div>
+
+      <div class="hello">
+        <p data-i18n="namaskara">Namaskara</p>
+        <h1 data-i18n="hero_title">Ready-mix concrete, delivered to your site.</h1>
+      </div>
+
+      <div class="hero-card">
+        <div class="photo">
+          <img src="Assests/desi-machines-mr-70c-transit-mixer-featured.webp" alt="Namma Concrete transit mixer" />
+          <span class="badge" data-i18n="hero_badge">Hassan &amp; across Karnataka</span>
+        </div>
+        <div class="body">
+          <div>
+            <b data-i18n="hero_cta_title">Order in under a minute</b>
+            <small data-i18n="hero_cta_sub">Our team calls back to confirm</small>
+          </div>
+          <button class="btn btn-primary btn-pill" data-order="M20" data-i18n="order_now">Order now</button>
+        </div>
+      </div>
+
+      <div class="quick">
+        <button data-order="M20"><span class="tile red"><svg class="ic lg"><use href="#i-truck"></use></svg></span><span data-i18n="q_order">Order</span></button>
+        <button data-dm><span class="tile yellow"><svg class="ic lg"><use href="#i-flask"></use></svg></span><span data-i18n="design_mix">Design Mix</span></button>
+        <button data-callback><span class="tile grey"><svg class="ic lg"><use href="#i-message"></use></svg></span><span data-i18n="q_callback">Callback</span></button>
+        <a data-wa-chat href="#"><span class="tile green"><svg class="ic lg"><use href="#i-whatsapp"></use></svg></span><span>WhatsApp</span></a>
+      </div>
+
+      <div>
+        <div class="section-head">
+          <h2 data-i18n="popular_grades">Popular grades</h2>
+          <button class="link" data-go="grades" data-i18n="see_all">See all</button>
+        </div>
+        <div class="hscroll" id="popular"></div>
+      </div>
+
+      <button class="card why-card" data-why>
+        <span class="tile red" style="display:flex;align-items:center;justify-content:center"><svg class="ic"><use href="#i-shield"></use></svg></span>
+        <span><b data-i18n="why_title">Why ready-mix concrete?</b><small data-i18n="why_sub">8 ways RMC beats site-mixing</small></span>
+        <svg class="ic sm muted"><use href="#i-chevron"></use></svg>
+      </button>
+
+      <a class="dark-strip" href="login.html" data-portal>
+        <span class="tile" style="display:flex;align-items:center;justify-content:center"><svg class="ic sm"><use href="#i-lock"></use></svg></span>
+        <span><b data-i18n="dealer_q">Namma dealer?</b><small data-i18n="dealer_sub">Log in to track orders and targets</small></span>
+        <svg class="ic sm"><use href="#i-chevron"></use></svg>
+      </a>
+    </section>
+
+    <!-- ================= GRADES ================= -->
+    <section class="view" id="v-grades" data-view="grades" hidden>
+      <div class="appbar"><h1 data-i18n="grades_title">Concrete grades</h1>
+        <div class="actions"><button class="round-btn" data-toggle-lang aria-label="Change language"><span class="kn-glyph" data-lang-glyph>ಕ</span></button></div>
+      </div>
+      <p class="muted" style="margin-top:-10px" data-i18n="grades_sub">Tap a grade to order. Not sure which one? Call us and we'll help.</p>
+      <div class="grade-list" id="grade-list"></div>
+    </section>
+
+    <!-- ================= ORDERS ================= -->
+    <section class="view" id="v-orders" data-view="orders" hidden>
+      <div class="appbar"><h1 data-i18n="orders_title">My requests</h1></div>
+      <a class="dark-strip" href="login.html" data-portal>
+        <span class="tile" style="display:flex;align-items:center;justify-content:center"><svg class="ic sm"><use href="#i-lock"></use></svg></span>
+        <span><b data-i18n="dealer_track">Dealers: live order tracking</b><small data-i18n="dealer_track_sub">Log in to place orders and see status &amp; targets</small></span>
+        <svg class="ic sm"><use href="#i-chevron"></use></svg>
+      </a>
+      <div>
+        <div class="section-head"><h2 data-i18n="sent_from_phone">Sent from this phone</h2></div>
+        <div id="req-list" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <!-- ================= HELP ================= -->
+    <section class="view" id="v-help" data-view="help" hidden>
+      <div class="appbar"><h1 data-i18n="help_title">Help &amp; contact</h1>
+        <div class="actions"><button class="round-btn" data-toggle-lang aria-label="Change language"><span class="kn-glyph" data-lang-glyph>ಕ</span></button></div>
+      </div>
+
+      <div class="list-card menu-list">
+        <a class="list-row" data-call><span class="gtile neutral" style="background:var(--red-soft);color:var(--red)"><svg class="ic"><use href="#i-phone"></use></svg></span>
+          <span class="main"><b data-i18n="call_us">Call us</b><small data-call-text></small></span><svg class="ic sm chev"><use href="#i-chevron"></use></svg></a>
+        <a class="list-row" data-wa-chat href="#"><span class="gtile neutral" style="background:var(--green-soft);color:var(--green)"><svg class="ic"><use href="#i-whatsapp"></use></svg></span>
+          <span class="main"><b>WhatsApp</b><small data-i18n="wa_sub">Chat with our sales team</small></span><svg class="ic sm chev"><use href="#i-chevron"></use></svg></a>
+        <button class="list-row" data-callback><span class="gtile neutral"><svg class="ic"><use href="#i-message"></use></svg></span>
+          <span class="main"><b data-i18n="q_callback_long">Request a callback</b><small data-i18n="callback_sub">Custom quote or technical help</small></span><svg class="ic sm chev"><use href="#i-chevron"></use></svg></button>
+        <a class="list-row" href="https://maps.google.com/?q=Namma+Concrete+Hassan+Karnataka"><span class="gtile neutral"><svg class="ic"><use href="#i-pin"></use></svg></span>
+          <span class="main"><b data-i18n="plant">Plant location</b><small data-i18n="plant_sub">Hassan, Karnataka</small></span><svg class="ic sm chev"><use href="#i-chevron"></use></svg></a>
+        <a class="list-row" href="https://www.instagram.com/nammaconcrete/"><span class="gtile neutral"><svg class="ic"><use href="#i-insta"></use></svg></span>
+          <span class="main"><b>Instagram</b><small>@nammaconcrete</small></span><svg class="ic sm chev"><use href="#i-chevron"></use></svg></a>
+      </div>
+
+      <div>
+        <div class="section-head"><h2 data-i18n="about_title">Built to last</h2></div>
+        <p class="muted" style="margin:6px 0 12px;font-size:14.5px" data-i18n="about_text">Our fully automated batching plant in Hassan engineers every mix for strength and consistency, from house footings to heavy infrastructure.</p>
+        <div class="feature-grid">
+          <div><svg class="ic" style="color:var(--red)"><use href="#i-shield"></use></svg><b data-i18n="f1">Quality assured</b><small data-i18n="f1s">IS 456 compliant mixes with strict QC</small></div>
+          <div><svg class="ic" style="color:var(--red)"><use href="#i-spark"></use></svg><b data-i18n="f2">Precision batching</b><small data-i18n="f2s">Automated plant, exact proportions</small></div>
+          <div><svg class="ic" style="color:var(--red)"><use href="#i-flask"></use></svg><b data-i18n="f3">In-house lab</b><small data-i18n="f3s">Cube testing by trained staff</small></div>
+          <div><svg class="ic" style="color:var(--red)"><use href="#i-truck"></use></svg><b data-i18n="f4">Delivered to pour</b><small data-i18n="f4s">Transit mixers to your site</small></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-head"><h2 data-i18n="faq_title">Questions</h2></div>
+        <div class="list-card faq" id="faq" style="margin-top:10px"></div>
+      </div>
+
+      <div class="list-card menu-list">
+        <button class="list-row" data-why><span class="gtile neutral"><svg class="ic"><use href="#i-star"></use></svg></span><span class="main"><b data-i18n="why_title">Why ready-mix concrete?</b></span><svg class="ic sm chev"><use href="#i-chevron"></use></svg></button>
+        <button class="list-row" data-policy="terms"><span class="gtile neutral"><svg class="ic"><use href="#i-doc"></use></svg></span><span class="main"><b data-i18n="terms">Terms &amp; conditions</b></span><svg class="ic sm chev"><use href="#i-chevron"></use></svg></button>
+        <button class="list-row" data-policy="privacy"><span class="gtile neutral"><svg class="ic"><use href="#i-lock"></use></svg></span><span class="main"><b data-i18n="privacy">Privacy policy</b></span><svg class="ic sm chev"><use href="#i-chevron"></use></svg></button>
+      </div>
+      <p class="muted" style="text-align:center;font-size:12.5px">Namma Concrete Pvt. Ltd. · Hassan, Karnataka</p>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Main">
+    <button data-go="home" class="active"><svg class="ic"><use href="#i-home"></use></svg><span data-i18n="tab_home">Home</span></button>
+    <button data-go="grades"><svg class="ic"><use href="#i-grid"></use></svg><span data-i18n="tab_grades">Grades</span></button>
+    <button data-go="orders"><svg class="ic"><use href="#i-clipboard"></use></svg><span data-i18n="tab_orders">Orders</span><span class="dot" id="req-dot" hidden></span></button>
+    <button data-go="help"><svg class="ic"><use href="#i-help"></use></svg><span data-i18n="tab_help">Help</span></button>
+  </nav>
+
+  <template id="tpl-terms">
+    <div class="policy">
+          <h3>Terms & Conditions - Ready-Mix Concrete (RMC)</h3>
+          <p>Last Updated: August 2026</p>
+
+          <div>
+            <h4>1. Quotations & Order Acceptance</h4>
+            <p>All Ready-Mix Concrete (RMC) orders placed with Namma Concrete are subject to batching plant capacity,
+              raw material availability, and final delivery schedule confirmation. Volume calculations in cubic meters
+              (m³) are based on customer specifications. Any variation on site during pouring will be charged
+              accordingly.</p>
+
+            <h4>2. Site Access & Unloading Facilities</h4>
+            <p>The purchaser must ensure a safe, unobstructed, and sturdy access route for transit mixers (up to 30
+              tonnes gross weight) and concrete boom pumps from the main road to the discharge point. Namma Concrete is
+              not responsible for site road damage or mixer entrapment due to inadequate site preparation. Demurrage
+              charges may apply if discharge exceeds 45 minutes per transit mixer.</p>
+
+            <h4>3. Quality Assurance & Standards (IS 456 / IS 4926)</h4>
+            <p>Our concrete is batched using computerized automated controls compliant with Indian Standard
+              specifications (IS 456 & IS 4926). Any addition of water, site-mixed cement, or unauthorized admixtures by
+              site personnel without written authorization from our quality engineer voids all slump and compressive
+              strength warranties.</p>
+
+            <h4>4. Sampling, Testing & Cube Strength</h4>
+            <p>Concrete cube specimens sampled at the transit mixer discharge point in the presence of site
+              representatives will serve as official test samples. 7-day and 28-day compressive strength reports
+              generated by Namma Concrete certified laboratory are final. Joint sampling procedures must follow IS 1199
+              protocols.</p>
+
+            <h4>5. Payment Terms & Billing</h4>
+            <p>Unless credit terms have been pre-approved in writing, full payment must be settled prior to truck
+              dispatch. Payments are non-refundable once batching has commenced. Applicable GST and transportation
+              tariffs are itemized on official tax invoices.</p>
+
+            <h4>6. Delivery Schedules & Force Majeure</h4>
+            <p>Namma Concrete will make every effort to maintain agreed delivery time slots. However, we are not liable
+              for delays caused by traffic congestion, adverse weather, road blockades, power grid disruptions, or
+              unforeseen mechanical failures beyond reasonable control.</p>
+
+            <h4>7. Limitation of Liability</h4>
+            <p>Our liability is strictly limited to replacing non-conforming batch volumes verified prior to setting.
+              Namma Concrete is not liable for indirect, incidental, or consequential structural damages resulting from
+              improper placement, vibration, curing, or site formwork failures.</p>
+          </div>
+        </div>
+  </template>
+  <template id="tpl-privacy">
+    <div class="policy">
+          <h3>Privacy Policy</h3>
+          <p>Last Updated: August 2026</p>
+
+          <div>
+            <h4>1. Information We Collect</h4>
+            <p>Namma Concrete collects business and personal information necessary to fulfill concrete orders and
+              inquiries. This includes your Full Name, Company Name, Contact Number, Email Address, Site Delivery
+              Address, GST Number, and Billing Details submitted via our website, our Android app, or direct communications.</p>
+
+              <h4>Website &amp; Mobile App Forms</h4>
+              <p>When you submit an order, design-mix or callback form on our website or app, the details you enter are
+                placed into a WhatsApp message addressed to our sales team, which you review and send yourself. The
+                website and app do not store your form details on your device or on our servers. Messages you send to
+                us on WhatsApp are also subject to WhatsApp's own privacy policy. The app needs an internet connection
+                and does not access your contacts, location, camera or files.</p>
+
+            <h4>2. How We Use Your Information</h4>
+            <p>We use collected data solely for legitimate business operations:</p>
+            <ul>
+              <li>Dispatching transit mixers and scheduling delivery logistics to your site.</li>
+              <li>Generating tax invoices, receipts, and order confirmations.</li>
+              <li>Sending order status updates, slump verification reports, and customer support.</li>
+              <li>Improving our batching operations, route planning, and website performance.</li>
+            </ul>
+
+            <h4>3. Data Security & Storage</h4>
+            <p>We employ robust administrative, technical, and physical security measures to safeguard your personal
+              data against unauthorized access, loss, or alteration. Financial transactions and contact records are
+              handled over secure encrypted channels.</p>
+
+            <h4>4. Information Sharing & Disclosure</h4>
+            <p>Namma Concrete does not sell, rent, or trade your personal data to third parties. Information is shared
+              only with verified logistical partners (such as pump operators or haulage contractors) solely for
+              executing site deliveries, or when required by Indian law and statutory regulatory authorities.</p>
+
+            <h4>5. Cookies & Technical Data</h4>
+            <p>Our website may use essential cookies to optimize navigation, remember user preferences, and analyze
+              anonymized site traffic. You can disable non-essential cookies via your browser settings at any time.</p>
+
+            <h4>6. Your Data Rights & Contact</h4>
+            <p>You have the right to access, update, or request the deletion of your personal contact records stored
+              with us. For privacy-related inquiries, please contact our privacy compliance officer at
+              support@nammaconcrete.com or via our official helpline.</p>
+          </div>
+        </div>
+  </template>
+
+  <script src="icons.js"></script>
+  <script src="portal-config.js"></script>
+  <script src="portal.js"></script>
+  <script src="orderform.js"></script>
+  <script src="home.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

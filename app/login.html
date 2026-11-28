@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7F7F5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Namma Concrete" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Login | Namma Concrete</title>
+  <link rel="icon" href="icons/favicon-32.png" />
+  <link rel="stylesheet" href="vendor/fonts/fonts.css" />
+  <link rel="stylesheet" href="nc.css" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+</head>
+<body>
+  <div class="login-top">
+    <a href="index.html?home=1" class="round-btn" aria-label="Home"><svg class="ic sm"><use href="#i-back"></use></svg></a>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" data-lang="en">EN</button>
+      <button type="button" data-lang="kn">ಕನ್ನಡ</button>
+    </div>
+  </div>
+
+  <main class="login-wrap">
+    <img src="Assests/logo-trim.png" alt="Namma Concrete" class="login-logo" style="margin-top:18px" />
+    <div class="login-badge"><svg class="ic"><use href="#i-lock"></use></svg></div>
+    <h1 class="login-title" data-i18n="login_title">Dealer &amp; Staff Login</h1>
+    <p class="login-sub" data-i18n="login_sub">We'll send a 6-digit code to your WhatsApp.</p>
+
+    <div id="msg" class="error-box" hidden></div>
+    <a id="call-help" class="btn btn-ghost btn-block" data-call hidden style="margin-bottom:16px">
+      <svg class="ic sm"><use href="#i-phone"></use></svg> <span data-i18n="call_us">Call us</span>
+    </a>
+
+    <!-- Step 1: phone -->
+    <form id="phone-form" novalidate>
+      <label class="field">
+        <span data-i18n="mobile">Mobile number</span>
+        <div class="input-group">
+          <span class="prefix">+91</span>
+          <input id="phone" class="input" type="tel" inputmode="numeric" autocomplete="tel-national"
+                 maxlength="14" placeholder="98765 43210" required />
+        </div>
+      </label>
+      <button id="send-btn" class="btn btn-primary btn-block" type="submit">
+        <svg class="ic sm"><use href="#i-whatsapp"></use></svg> <span data-i18n="send_code">Get code on WhatsApp</span>
+      </button>
+    </form>
+
+    <!-- Step 2: code -->
+    <form id="code-form" novalidate hidden>
+      <p class="muted" style="margin:0 0 16px">
+        <span data-i18n="code_sent_to">Code sent on WhatsApp to</span><br />
+        <strong id="sent-to" style="color:var(--ink)"></strong>
+      </p>
+      <label class="field">
+        <span data-i18n="enter_code">Enter the 6-digit code</span>
+        <input id="code" class="input otp-input" type="text" inputmode="numeric" autocomplete="one-time-code"
+               maxlength="6" pattern="[0-9]{6}" required />
+      </label>
+      <button id="verify-btn" class="btn btn-primary btn-block" type="submit">
+        <span data-i18n="verify">Log in</span>
+      </button>
+      <div class="row-between" style="margin-top:12px">
+        <button type="button" id="change-btn" class="link-btn" data-i18n="change_number">Change number</button>
+        <button type="button" id="resend-btn" class="link-btn"></button>
+      </div>
+    </form>
+  </main>
+
+  <script src="icons.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="portal-config.js"></script>
+  <script src="portal.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var $ = function (id) { return document.getElementById(id); };
+    var phoneForm = $("phone-form"), codeForm = $("code-form");
+    var phoneInput = $("phone"), codeInput = $("code");
+    var sendBtn = $("send-btn"), verifyBtn = $("verify-btn"), resendBtn = $("resend-btn");
+    var msg = $("msg"), callHelp = $("call-help");
+    var phone10 = "", timer = null, cooldown = 0;
+
+    function showMsg(text, withCall, kind) {
+      msg.textContent = text;
+      msg.className = kind === "notice" ? "notice-box" : "error-box";
+      msg.hidden = !text;
+      callHelp.hidden = !withCall;
+    }
+    function clearMsg() { showMsg(""); }
+
+    function busy(btn, on, labelKey) {
+      btn.disabled = on;
+      var span = btn.querySelector("[data-i18n]");
+      if (span) span.textContent = NC.t(on ? labelKey : span.getAttribute("data-i18n"));
+    }
+
+    function digitsOf(v) {
+      var d = String(v || "").replace(/\D/g, "");
+      if (d.length === 12 && d.indexOf("91") === 0) d = d.slice(2);
+      if (d.length === 11 && d[0] === "0") d = d.slice(1);
+      return d;
+    }
+
+    function startCooldown() {
+      cooldown = 30;
+      clearInterval(timer);
+      var tick = function () {
+        if (cooldown <= 0) {
+          clearInterval(timer);
+          resendBtn.disabled = false;
+          resendBtn.textContent = NC.t("resend");
+          return;
+        }
+        resendBtn.disabled = true;
+        resendBtn.textContent = NC.t("resend_in", { s: cooldown });
+        cooldown--;
+      };
+      tick();
+      timer = setInterval(tick, 1000);
+    }
+
+    function goStep(step) {
+      phoneForm.hidden = step !== 1;
+      codeForm.hidden = step !== 2;
+      if (step === 2) {
+        $("sent-to").textContent = "+91 " + phone10.slice(0, 5) + " " + phone10.slice(5);
+        codeInput.value = "";
+        setTimeout(function () { codeInput.focus(); }, 50);
+      } else {
+        setTimeout(function () { phoneInput.focus(); }, 50);
+      }
+    }
+
+    function errorFor(err) {
+      var m = (err && err.message) || "";
+      if (/NOT_APPROVED|not registered|hook: 403/i.test(m)) return { text: NC.t("err_not_approved"), call: true };
+      if (/rate|too many|seconds|security purposes/i.test(m)) return { text: NC.t("err_wait") };
+      if (/expired|invalid|token/i.test(m)) return { text: NC.t("err_code") };
+      return { text: NC.t("err_generic") };
+    }
+
+    function sendCode() {
+      clearMsg();
+      phone10 = digitsOf(phoneInput.value);
+      if (!/^[6-9]\d{9}$/.test(phone10)) { showMsg(NC.t("err_phone")); phoneInput.focus(); return; }
+      busy(sendBtn, true, "sending");
+      NC.sb.auth.signInWithOtp({ phone: "+91" + phone10 }).then(function (res) {
+        busy(sendBtn, false);
+        if (res.error) { var e = errorFor(res.error); showMsg(e.text, e.call); return; }
+        goStep(2);
+        startCooldown();
+      }, function () { busy(sendBtn, false); showMsg(NC.t("err_generic")); });
+    }
+
+    function verify() {
+      clearMsg();
+      var code = codeInput.value.replace(/\D/g, "");
+      if (code.length !== 6) { showMsg(NC.t("err_code")); codeInput.focus(); return; }
+      busy(verifyBtn, true, "verifying");
+      NC.sb.auth.verifyOtp({ phone: "+91" + phone10, token: code, type: "sms" }).then(function (res) {
+        if (res.error) { busy(verifyBtn, false); var e = errorFor(res.error); showMsg(e.text, e.call); return; }
+        return NC.loadProfile().then(function (p) {
+          if (!p) {
+            return NC.sb.auth.signOut().then(function () {
+              busy(verifyBtn, false); goStep(1); showMsg(NC.t("err_no_access"), true);
+            });
+          }
+          location.replace(NC.pageFor(p.role));
+        });
+      }).catch(function () { busy(verifyBtn, false); showMsg(NC.t("err_generic")); });
+    }
+
+    phoneForm.addEventListener("submit", function (e) { e.preventDefault(); sendCode(); });
+    codeForm.addEventListener("submit", function (e) { e.preventDefault(); verify(); });
+    codeInput.addEventListener("input", function () {
+      codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 6);
+      if (codeInput.value.length === 6 && !verifyBtn.disabled) verify(); // auto-submit when complete
+    });
+    $("change-btn").addEventListener("click", function () { clearInterval(timer); clearMsg(); goStep(1); });
+    resendBtn.addEventListener("click", function () {
+      if (cooldown > 0) return;
+      clearMsg();
+      resendBtn.disabled = true;
+      NC.sb.auth.signInWithOtp({ phone: "+91" + phone10 }).then(function (res) {
+        if (res.error) { resendBtn.disabled = false; var e = errorFor(res.error); showMsg(e.text, e.call); return; }
+        startCooldown();
+      });
+    });
+    document.addEventListener("nc-lang", function () { if (cooldown <= 0) resendBtn.textContent = NC.t("resend"); });
+
+    // Back button on step 2 returns to step 1
+    NC.backHandlers.push(function () {
+      if (!codeForm.hidden) { clearInterval(timer); clearMsg(); goStep(1); return true; }
+      return false;
+    });
+
+    // Start
+    if (!NC.configured || !NC.sb) {
+      phoneForm.hidden = true;
+      showMsg(NC.t("not_configured"), true, "notice");
+      return;
+    }
+    if (/denied=1/.test(location.search)) showMsg(NC.t("err_no_access"), true);
+
+    NC.sb.auth.getSession().then(function (r) {
+      if (!r.data || !r.data.session) { goStep(1); return; }
+      // Already logged in → straight to the right screen
+      NC.loadProfile().then(function (p) {
+        if (p) location.replace(NC.pageFor(p.role));
+        else NC.sb.auth.signOut().then(function () { goStep(1); showMsg(NC.t("err_no_access"), true); });
+      }, function () { goStep(1); });
+    });
+  })();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7F7F5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Namma Concrete" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Dealer | Namma Concrete</title>
+  <link rel="icon" href="icons/favicon-32.png" />
+  <link rel="stylesheet" href="vendor/fonts/fonts.css" />
+  <link rel="stylesheet" href="nc.css" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+</head>
+<body>
+  <main class="app">
+    <div id="loading" class="loading" style="padding-top:40vh"><span class="spinner"></span></div>
+
+    <!-- ================= HOME ================= -->
+    <section class="view" data-view="home" hidden>
+      <div class="appbar" style="gap:12px">
+        <span class="avatar" id="avatar"></span>
+        <div style="flex:1;min-width:0">
+          <div style="font-family:var(--font-heading);font-weight:600;font-size:19px"><span data-i18n="hi">Hi</span>, <span id="dealer-name"></span></div>
+          <div class="muted" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="dealer-biz"></div>
+        </div>
+        <button class="round-btn" data-toggle-lang aria-label="Change language"><span class="kn-glyph" data-lang-glyph>ಕ</span></button>
+      </div>
+
+      <div class="target-card">
+        <div class="ring" id="ring">
+          <svg viewBox="0 0 124 124" aria-hidden="true">
+            <circle class="track" cx="62" cy="62" r="52" fill="none" stroke-width="12" />
+            <circle class="bar" id="ring-bar" cx="62" cy="62" r="52" fill="none" stroke-width="12" stroke-dasharray="326.73" stroke-dashoffset="326.73" />
+          </svg>
+          <div class="pct"><b id="ring-pct">0%</b><small id="ring-label" data-i18n="of_target_short">of target</small></div>
+        </div>
+        <div class="target-text">
+          <span class="lbl" id="month-label"></span>
+          <span class="big"><span id="m3-done">0</span> <small id="m3-target">m³</small></span>
+          <span class="line" id="target-line"></span>
+          <span class="hit" id="last-month" hidden></span>
+        </div>
+      </div>
+
+      <div class="stats">
+        <button class="stat" data-go="orders" data-filter="received"><b id="st-open">0</b><span data-i18n="st_open">Open orders</span></button>
+        <button class="stat" data-go="orders" data-filter="completed"><b id="st-done">0</b><span data-i18n="st_done">Delivered this month</span></button>
+        <div class="stat"><b id="st-last">–</b><span data-i18n="st_last">Last month</span></div>
+      </div>
+
+      <button class="btn btn-primary btn-block" data-new-order><svg class="ic sm"><use href="#i-plus"></use></svg> <span data-i18n="new_order">New order</span></button>
+
+      <div>
+        <div class="section-head">
+          <h2 data-i18n="recent_orders">Recent orders</h2>
+          <button class="link" data-go="orders" data-i18n="history">History</button>
+        </div>
+        <div id="recent" style="margin-top:10px"></div>
+      </div>
+
+      <a class="list-card list-row" data-call style="border:1px solid var(--line)">
+        <span class="gtile neutral" style="background:var(--red-soft);color:var(--red)"><svg class="ic"><use href="#i-phone"></use></svg></span>
+        <span class="main"><b data-i18n="call_us">Call us</b><small data-i18n="call_sub">Questions about an order? We're here.</small></span>
+        <svg class="ic sm chev"><use href="#i-chevron"></use></svg>
+      </a>
+    </section>
+
+    <!-- ================= GRADES ================= -->
+    <section class="view" data-view="grades" hidden>
+      <div class="appbar"><h1 data-i18n="our_grades">Order concrete</h1></div>
+      <p class="muted" style="margin-top:-10px" data-i18n="grades_pick">Pick a grade to place an order.</p>
+      <div class="grade-list" id="grade-list"></div>
+    </section>
+
+    <!-- ================= ORDERS ================= -->
+    <section class="view" data-view="orders" hidden>
+      <div class="appbar"><h1 data-i18n="my_orders">My orders</h1></div>
+      <div class="seg2" id="order-filter" style="align-self:flex-start">
+        <button data-f="all" class="active" data-i18n="f_all">All</button>
+        <button data-f="received" data-i18n="f_open">In progress</button>
+        <button data-f="completed" data-i18n="f_done">Delivered</button>
+      </div>
+      <div id="order-list"></div>
+    </section>
+
+    <!-- ================= ACCOUNT ================= -->
+    <section class="view" data-view="account" hidden>
+      <div class="appbar"><h1 data-i18n="tab_account">Account</h1></div>
+      <div class="card profile-card">
+        <span class="avatar" id="avatar2"></span>
+        <div style="min-width:0">
+          <div style="font-family:var(--font-heading);font-weight:600;font-size:18px" id="acc-name"></div>
+          <div class="muted" style="font-size:13.5px" id="acc-biz"></div>
+          <div class="muted" style="font-size:13.5px" id="acc-phone"></div>
+        </div>
+      </div>
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <span style="font-weight:600"><svg class="ic sm" style="color:var(--grey-ink);margin-right:8px"><use href="#i-globe"></use></svg><span data-i18n="language">Language</span></span>
+        <div class="lang-switch" role="group" aria-label="Language"><button type="button" data-lang="en">English</button><button type="button" data-lang="kn">ಕನ್ನಡ</button></div>
+      </div>
+      <div class="list-card menu-list">
+        <a class="list-row" data-call><span class="gtile neutral"><svg class="ic"><use href="#i-phone"></use></svg></span><span class="main"><b data-i18n="call_us">Call us</b><small data-call-text></small></span><svg class="ic sm chev"><use href="#i-chevron"></use></svg></a>
+        <a class="list-row" href="index.html?home=1"><span class="gtile neutral"><svg class="ic"><use href="#i-home"></use></svg></span><span class="main"><b data-i18n="public_app">Namma Concrete home</b><small data-i18n="public_app_sub">Grades, FAQs, terms</small></span><svg class="ic sm chev"><use href="#i-chevron"></use></svg></a>
+        <button class="list-row" data-logout><span class="gtile neutral" style="background:var(--red-soft);color:var(--red)"><svg class="ic"><use href="#i-logout"></use></svg></span><span class="main"><b data-i18n="logout">Log out</b></span></button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Main" id="tabbar" hidden>
+    <button data-go="home" class="active"><svg class="ic"><use href="#i-home"></use></svg><span data-i18n="tab_home">Home</span></button>
+    <button data-go="grades"><svg class="ic"><use href="#i-grid"></use></svg><span data-i18n="tab_grades">Grades</span></button>
+    <button data-go="orders"><svg class="ic"><use href="#i-clipboard"></use></svg><span data-i18n="tab_orders">Orders</span><span class="dot" id="open-dot" hidden></span></button>
+    <button data-go="account"><svg class="ic"><use href="#i-user"></use></svg><span data-i18n="tab_account">Account</span></button>
+  </nav>
+
+  <script src="icons.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="portal-config.js"></script>
+  <script src="portal.js"></script>
+  <script src="orderform.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var $ = function (id) { return document.getElementById(id); };
+    var ic = window.NCIcon, esc = NC.esc;
+    var me = null, orders = [], summary = null, lastSummary = null, ordersLoaded = false, filter = "all", current = "home";
+
+    NC.addStrings({
+      en: {
+        hi: "Hi", of_target_short: "of target", st_open: "Open orders", st_done: "Delivered this month", st_last: "Last month",
+        new_order: "New order", recent_orders: "Recent orders", history: "History", call_sub: "Questions about an order? We're here.",
+        grades_pick: "Pick a grade to place an order.", f_all: "All", f_open: "In progress", f_done: "Delivered",
+        tab_home: "Home", tab_grades: "Grades", tab_orders: "Orders", tab_account: "Account", language: "Language",
+        public_app: "Namma Concrete home", public_app_sub: "Grades, FAQs, terms", our_grades: "Order concrete", my_orders: "My orders",
+        month_target: "{m} target", last_hit: "{m}: {d} / {t} m³ hit", last_plain: "{m}: {d} m³", no_target_set: "No target set yet",
+        order_details: "Order details", ordered: "Ordered", delivered: "Delivered", contact: "Site contact", placed: "Placed", completed_on: "Completed",
+        status: "Status", grade: "Grade", order_again: "Order again", place_order_btn: "Place order",
+        ordered_text2: "Order {no} is received. Our team will call you shortly to confirm.",
+        recent_empty: "No orders yet. Tap New order to place your first one.",
+      },
+      kn: {
+        hi: "ನಮಸ್ಕಾರ", of_target_short: "ಗುರಿಯಲ್ಲಿ", st_open: "ಪ್ರಗತಿಯಲ್ಲಿರುವ ಆರ್ಡರ್", st_done: "ಈ ತಿಂಗಳು ವಿತರಣೆ", st_last: "ಕಳೆದ ತಿಂಗಳು",
+        new_order: "ಹೊಸ ಆರ್ಡರ್", recent_orders: "ಇತ್ತೀಚಿನ ಆರ್ಡರ್‌ಗಳು", history: "ಇತಿಹಾಸ", call_sub: "ಆರ್ಡರ್ ಬಗ್ಗೆ ಪ್ರಶ್ನೆಯೇ? ನಮಗೆ ಕರೆ ಮಾಡಿ.",
+        grades_pick: "ಆರ್ಡರ್ ಮಾಡಲು ಗ್ರೇಡ್ ಆಯ್ಕೆಮಾಡಿ.", f_all: "ಎಲ್ಲಾ", f_open: "ಪ್ರಗತಿಯಲ್ಲಿ", f_done: "ವಿತರಿಸಲಾಗಿದೆ",
+        tab_home: "ಮುಖಪುಟ", tab_grades: "ಗ್ರೇಡ್‌ಗಳು", tab_orders: "ಆರ್ಡರ್‌ಗಳು", tab_account: "ಖಾತೆ", language: "ಭಾಷೆ",
+        public_app: "ನಮ್ಮ ಕಾಂಕ್ರೀಟ್ ಮುಖಪುಟ", public_app_sub: "ಗ್ರೇಡ್‌ಗಳು, ಪ್ರಶ್ನೆಗಳು, ನಿಯಮಗಳು", our_grades: "ಕಾಂಕ್ರೀಟ್ ಆರ್ಡರ್ ಮಾಡಿ", my_orders: "ನನ್ನ ಆರ್ಡರ್‌ಗಳು",
+        month_target: "{m} ಗುರಿ", last_hit: "{m}: {d} / {t} m³ ತಲುಪಿದೆ", last_plain: "{m}: {d} m³", no_target_set: "ಇನ್ನೂ ಗುರಿ ನಿಗದಿಯಾಗಿಲ್ಲ",
+        order_details: "ಆರ್ಡರ್ ವಿವರ", ordered: "ಆರ್ಡರ್ ಪ್ರಮಾಣ", delivered: "ವಿತರಿಸಿದ್ದು", contact: "ಸೈಟ್ ಸಂಪರ್ಕ", placed: "ಆರ್ಡರ್ ದಿನಾಂಕ", completed_on: "ಪೂರ್ಣಗೊಂಡದ್ದು",
+        status: "ಸ್ಥಿತಿ", grade: "ಗ್ರೇಡ್", order_again: "ಮತ್ತೆ ಆರ್ಡರ್ ಮಾಡಿ", place_order_btn: "ಆರ್ಡರ್ ಮಾಡಿ",
+        ordered_text2: "ಆರ್ಡರ್ {no} ಸ್ವೀಕರಿಸಲಾಗಿದೆ. ದೃಢೀಕರಿಸಲು ನಮ್ಮ ತಂಡ ಶೀಘ್ರದಲ್ಲೇ ಕರೆ ಮಾಡುತ್ತದೆ.",
+        recent_empty: "ಇನ್ನೂ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ. ಮೊದಲ ಆರ್ಡರ್‌ಗೆ ಹೊಸ ಆರ್ಡರ್ ಒತ್ತಿ.",
+      },
+    });
+
+    var MONTHS_KN = ["ಜನವರಿ", "ಫೆಬ್ರವರಿ", "ಮಾರ್ಚ್", "ಏಪ್ರಿಲ್", "ಮೇ", "ಜೂನ್", "ಜುಲೈ", "ಆಗಸ್ಟ್", "ಸೆಪ್ಟೆಂಬರ್", "ಅಕ್ಟೋಬರ್", "ನವೆಂಬರ್", "ಡಿಸೆಂಬರ್"];
+    var MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    function monthName(iso) { var d = new Date(iso + "T00:00:00"); return (NC.lang === "kn" ? MONTHS_KN : MONTHS_EN)[d.getMonth()]; }
+    function initials(n) { return String(n || "").trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join("") || "NC"; }
+
+    /* ---------------- tabs ---------------- */
+    function go(tab) {
+      current = tab;
+      document.querySelectorAll("[data-view]").forEach(function (v) { v.hidden = v.getAttribute("data-view") !== tab; });
+      document.querySelectorAll(".tabbar [data-go]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-go") === tab); });
+      if (tab === "orders") renderOrders();
+      window.scrollTo(0, 0);
+    }
+    NC.backHandlers.push(function () {
+      if (current !== "home") { go("home"); return true; }
+      return false;
+    });
+
+    /* ---------------- target + stats ---------------- */
+    function renderSummary() {
+      if (!summary) return;
+      var done = Number(summary.completed_m3 || 0);
+      var target = summary.target_m3 == null ? null : Number(summary.target_m3);
+      var pct = target ? Math.round((done / target) * 100) : null;
+      var C = 326.73;
+      $("month-label").textContent = NC.t("month_target", { m: monthName(NC.monthStart(0)) });
+      $("m3-done").textContent = NC.fmtQty(done);
+      $("m3-target").textContent = target ? "/ " + NC.fmtQty(target) + " m³" : "m³";
+      $("ring").classList.toggle("done", !!target && done >= target);
+      $("ring-bar").style.strokeDashoffset = String(C - C * (Math.min(100, pct == null ? (done > 0 ? 100 : 0) : pct) / 100));
+      $("ring-pct").textContent = pct == null ? NC.fmtQty(done) : pct + "%";
+      $("ring-label").textContent = pct == null ? "m³" : NC.t("of_target_short");
+      if (target) {
+        $("target-line").textContent = done >= target ? NC.t("target_hit") : NC.t("to_go", { n: NC.fmtQty(target - done) });
+      } else {
+        $("target-line").textContent = NC.t("no_target_set");
+      }
+      var open = Number(summary.open_orders || 0);
+      $("st-open").textContent = open;
+      $("open-dot").hidden = !open;
+      $("open-dot").textContent = open;
+      var monthStart = NC.monthStart(0);
+      $("st-done").textContent = orders.filter(function (o) {
+        return o.status === "completed" && o.completed_at && NC.localISO(new Date(o.completed_at)) >= monthStart;
+      }).length;
+
+      if (lastSummary) {
+        var ld = Number(lastSummary.completed_m3 || 0), lt = lastSummary.target_m3 == null ? null : Number(lastSummary.target_m3);
+        $("st-last").textContent = lt ? Math.round((ld / lt) * 100) + "%" : NC.fmtQty(ld) + " m³";
+        var lm = monthName(NC.monthStart(-1));
+        if (lt && ld >= lt) {
+          $("last-month").hidden = false;
+          $("last-month").textContent = NC.t("last_hit", { m: lm, d: NC.fmtQty(ld), t: NC.fmtQty(lt) });
+        } else $("last-month").hidden = true;
+      }
+    }
+
+    function loadSummary() {
+      return Promise.all([
+        NC.sb.rpc("month_summary"),
+        NC.sb.rpc("month_summary", { p_month: NC.monthStart(-1) }),
+      ]).then(function (r) {
+        if (r[0].error) throw r[0].error;
+        summary = (r[0].data && r[0].data[0]) || { completed_m3: 0, target_m3: null, open_orders: 0 };
+        lastSummary = r[1].error ? null : (r[1].data && r[1].data[0]) || null;
+        renderSummary();
+      });
+    }
+
+    /* ---------------- orders ---------------- */
+    function loadOrders() {
+      return NC.sb.from("orders").select("*").order("created_at", { ascending: false }).limit(300)
+        .then(function (r) {
+          if (r.error) throw r.error;
+          orders = r.data || [];
+          ordersLoaded = true;
+          renderRecent();
+          if (current === "orders") renderOrders();
+          renderSummary();
+        });
+    }
+
+    function statusLabel(s) { return NC.t("st_" + s); }
+    function gradeTxt(g) { return g === "Design Mix" ? NC.t("design_mix") : g; }
+    function rowHtml(o) {
+      var late = o.status === "received" && o.delivery_date < NC.localISO();
+      var g = o.grade === "Design Mix" ? "DM" : o.grade;
+      var qty = o.status === "completed" && o.delivered_m3 != null ? o.delivered_m3 : o.quantity_m3;
+      return '<button class="list-row" data-order-id="' + o.id + '">' +
+        '<span class="gtile ' + o.status + '">' + esc(g) + "</span>" +
+        '<span class="main"><b>' + esc(gradeTxt(o.grade)) + " · " + NC.fmtQty(qty) + " m³</b>" +
+        "<small>" + esc(o.order_no) + " · " + esc(NC.dayLabel(o.delivery_date)) + " · " + esc(o.site_location) + "</small></span>" +
+        '<span class="status ' + (late ? "late" : o.status) + '">' + esc(statusLabel(o.status)) + "</span></button>";
+    }
+    function renderRecent() {
+      if (!orders.length) {
+        $("recent").innerHTML = '<div class="card empty" style="padding:24px 16px">' + ic("box") + esc(NC.t("recent_empty")) + "</div>";
+        return;
+      }
+      var list = orders.filter(function (o) { return o.status !== "cancelled"; }).slice(0, 3);
+      $("recent").innerHTML = '<div class="list-card">' + list.map(rowHtml).join("") + "</div>";
+    }
+    function renderOrders() {
+      var box = $("order-list");
+      if (!ordersLoaded) { box.innerHTML = '<div class="loading"><span class="spinner"></span></div>'; return; }
+      var list = orders.filter(function (o) { return filter === "all" || o.status === filter; });
+      if (!list.length) { box.innerHTML = '<div class="card empty">' + ic("box") + esc(NC.t("no_orders")) + "</div>"; return; }
+      box.innerHTML = '<div class="list-card">' + list.map(rowHtml).join("") + "</div>";
+    }
+    $("order-filter").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-f]");
+      if (!b) return;
+      setFilter(b.getAttribute("data-f"));
+    });
+    function setFilter(f) {
+      filter = f;
+      $("order-filter").querySelectorAll("button").forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-f") === f); });
+      renderOrders();
+    }
+
+    function openDetails(id) {
+      var o = orders.filter(function (x) { return String(x.id) === String(id); })[0];
+      if (!o) return;
+      var kv = function (k, v) { return "<div><span>" + esc(NC.t(k)) + "</span><b>" + v + "</b></div>"; };
+      var s = NC.openSheet(
+        '<div class="sheet-head"><h2>' + esc(o.order_no) + '</h2><button class="x" data-close aria-label="Close">' + ic("close", "sm") + "</button></div>" +
+        '<div class="grade-hero" style="margin-bottom:14px"><div><b style="font-size:40px">' + esc(gradeTxt(o.grade)) + "</b><span>" + NC.fmtQty(o.quantity_m3) + " m³</span></div>" +
+        '<span class="status ' + o.status + '" style="margin-bottom:8px">' + esc(statusLabel(o.status)) + "</span></div>" +
+        '<div class="kv">' +
+        kv("date", esc(NC.fmtDate(o.delivery_date))) +
+        kv("site", esc(o.site_location)) +
+        kv("contact", esc(o.contact_name) + "<br><span class='muted' style='font-weight:500'>" + esc(NC.fmtPhone(o.contact_phone)) + "</span>") +
+        (o.status === "completed" && o.delivered_m3 != null ? kv("delivered", NC.fmtQty(o.delivered_m3) + " m³") : "") +
+        kv("placed", esc(NC.fmtDateTime(o.created_at))) +
+        (o.completed_at ? kv("completed_on", esc(NC.fmtDateTime(o.completed_at))) : "") +
+        (o.notes ? kv("notes", esc(o.notes)) : "") +
+        "</div>" +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">' +
+        '<a class="btn btn-ghost" data-call-sheet>' + ic("phone", "sm") + " " + esc(NC.t("call_us")) + "</a>" +
+        '<button class="btn btn-primary" data-again>' + esc(NC.t("order_again")) + "</button></div>"
+      );
+      s.el.querySelector("[data-call-sheet]").href = NC.telHref(NC.cfg.CALL_NUMBER);
+      s.el.querySelector("[data-again]").addEventListener("click", function () {
+        s.close();
+        openOrderSheet(o.grade, { site: o.site_location, name: o.contact_name, phone: String(o.contact_phone || "").replace(/^91/, "") });
+      });
+    }
+
+    /* ---------------- grades ---------------- */
+    function renderGrades() {
+      var rows = NC.GRADES.map(function (g) {
+        var info = NC.gradeInfo(g);
+        return '<button class="grade-row' + (g === "M20" ? " popular" : "") + '" data-grade="' + g + '">' +
+          '<span class="g">' + g + "</span>" +
+          '<span class="info"><b>' + esc(info[0]) + "</b><small>" + esc(info[1]) + "</small></span>" +
+          '<span class="go">' + ic("chevron", "sm") + "</span></button>";
+      });
+      rows.push('<button class="grade-row" data-grade="Design Mix"><span class="g dm">Design<br>Mix</span>' +
+        '<span class="info"><b>' + esc(NC.t("design_mix_desc")) + "</b><small>" + esc(NC.t("design_mix_use")) + "</small></span>" +
+        '<span class="go" style="background:var(--yellow-soft);color:var(--yellow-ink)">' + ic("flask", "sm") + "</span></button>");
+      $("grade-list").innerHTML = rows.join("");
+    }
+
+    /* ---------------- order sheet ---------------- */
+    function openOrderSheet(grade, prefill) {
+      var lastSite = (orders[0] && orders[0].site_location) || "";
+      prefill = prefill || { name: me.full_name || "", phone: String(me.phone || "").replace(/^91/, ""), site: lastSite };
+      NC.orderForm({
+        grade: grade || "M20",
+        prefill: prefill,
+        nameKey: "contact_name",
+        phoneKey: "contact_phone",
+        allowDesignMix: true,
+        submitHtml: ic("check", "sm") + " " + esc(NC.t("place_order_btn")),
+        onSubmit: function (v, ctx) {
+          ctx.busy(true, NC.t("placing"));
+          NC.sb.rpc("place_order", {
+            p_grade: v.grade, p_quantity: v.qty, p_contact_name: v.name, p_contact_phone: v.phone,
+            p_site_location: v.site, p_delivery_date: v.date, p_notes: v.notes || null,
+          }).then(function (r) {
+            if (r.error) { ctx.busy(false); ctx.fail(NC.errText(r.error)); return; }
+            var o = r.data;
+            ctx.el.innerHTML = '<div class="success-panel"><div class="tick">' + ic("check") + "</div>" +
+              "<h3>" + esc(NC.t("ordered_title")) + "</h3><p>" + esc(NC.t("ordered_text2", { no: o.order_no })) + "</p>" +
+              '<button class="btn btn-primary btn-block" data-close>' + esc(NC.t("done")) + "</button></div>";
+            orders.unshift(o);
+            renderRecent();
+            loadSummary();
+          }, function () { ctx.busy(false); ctx.fail("err_generic"); });
+        },
+      });
+    }
+
+    /* ---------------- language ---------------- */
+    function syncLangButtons() {
+      document.querySelectorAll("[data-lang-glyph]").forEach(function (g) {
+        g.textContent = NC.lang === "kn" ? "EN" : "ಕ";
+        g.className = NC.lang === "kn" ? "" : "kn-glyph";
+      });
+    }
+    document.addEventListener("nc-lang", function () { renderGrades(); renderSummary(); renderRecent(); renderOrders(); syncLangButtons(); });
+
+    /* ---------------- clicks ---------------- */
+    document.addEventListener("click", function (e) {
+      var b;
+      if ((b = e.target.closest("[data-order-id]"))) { openDetails(b.getAttribute("data-order-id")); return; }
+      if ((b = e.target.closest("[data-grade]"))) { openOrderSheet(b.getAttribute("data-grade")); return; }
+      if ((b = e.target.closest("[data-new-order]"))) { openOrderSheet("M20"); return; }
+      if ((b = e.target.closest("[data-toggle-lang]"))) { NC.setLang(NC.lang === "kn" ? "en" : "kn"); return; }
+      if ((b = e.target.closest("[data-go]"))) {
+        var f = b.getAttribute("data-filter");
+        go(b.getAttribute("data-go"));
+        if (f) setFilter(f);
+      }
+    });
+
+    /* ---------------- live updates ---------------- */
+    function subscribe() {
+      NC.sb.channel("my-orders")
+        .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: "dealer_id=eq." + me.id },
+          function (payload) {
+            var n = payload.new;
+            if (payload.eventType === "UPDATE" && n && n.status === "completed" && payload.old && payload.old.status !== "completed") {
+              NC.toast(NC.t("order_completed_toast", { no: n.order_no }), "ok");
+            }
+            loadOrders(); loadSummary();
+          })
+        .subscribe();
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) { loadOrders(); loadSummary(); }
+      });
+    }
+
+    /* ---------------- start ---------------- */
+    NC.guard(["dealer"]).then(function (p) {
+      me = p;
+      $("dealer-name").textContent = String(p.full_name || "").split(" ")[0];
+      $("dealer-biz").textContent = p.business_name || "";
+      $("avatar").textContent = $("avatar2").textContent = initials(p.full_name);
+      $("acc-name").textContent = p.full_name;
+      $("acc-biz").textContent = p.business_name || "";
+      $("acc-phone").textContent = NC.fmtPhone(p.phone);
+      document.querySelectorAll("[data-call-text]").forEach(function (el) { el.textContent = NC.fmtPhone(NC.cfg.CALL_NUMBER); });
+      renderGrades();
+      syncLangButtons();
+      $("loading").hidden = true;
+      $("tabbar").hidden = false;
+      go("home");
+      return Promise.all([loadOrders(), loadSummary()]).then(subscribe);
+    }).catch(function (e) {
+      if (e && /no session|wrong page|no profile|not configured/.test(e.message)) return;
+      $("loading").innerHTML = '<div class="error-box">' + esc(NC.t("err_generic")) + "</div>";
+    });
+  })();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>
