@@ -1,7 +1,7 @@
 /* Namma Concrete service worker (PWA / browser install only).
  * The Android app bundles everything, so app.js skips registering this there.
  * Bump CACHE_VERSION whenever any site file changes. */
-const CACHE_VERSION = "nc-v9";
+const CACHE_VERSION = "nc-v10";
 const CORE = [
   "./",
   "./index.html",
@@ -17,7 +17,7 @@ const CORE = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./Assests/logo-trim.png",
-  "./Assests/logo-nc.png",
+  "./Assests/logo-hassan.png",
   "./Assests/desi-machines-mr-70c-transit-mixer-featured.webp",
 ];
 

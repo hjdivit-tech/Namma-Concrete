@@ -66,7 +66,7 @@ button { cursor: pointer; }
 .view { display: flex; flex-direction: column; gap: 18px; animation: view-in 0.22s ease-out; }
 @keyframes view-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .appbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; }
-.appbar .logo { height: 32px; width: auto; display: block; }
+.appbar .logo { height: 22px; width: auto; max-width: 100%; display: block; }
 .appbar h1 { font-size: 20px; font-weight: 600; flex: 1; }
 .appbar .actions { display: flex; gap: 8px; }
 .round-btn {
@@ -389,7 +389,7 @@ textarea.input { min-height: 80px; resize: none; line-height: 1.4; }
 .login-wrap { max-width: 480px; margin: 0 auto; padding: 18px 20px calc(28px + var(--safe-bottom)); }
 .login-badge { width: 64px; height: 64px; border-radius: 20px; background: var(--red-soft); color: var(--red); display: flex; align-items: center; justify-content: center; margin: 22px 0 18px; }
 .login-badge .ic { width: 30px; height: 30px; }
-.login-logo { display: block; height: 30px; width: auto; }
+.login-logo { display: block; height: 32px; width: auto; max-width: 100%; }
 .login-title { font-size: 28px; font-weight: 700; letter-spacing: -0.4px; margin-bottom: 6px; }
 .login-sub { color: var(--muted); margin: 0 0 24px; font-size: 15px; }
 .otp-input { letter-spacing: 0.5em; text-align: center; font-family: var(--font-heading); font-size: 26px; font-weight: 700; }
@@ -406,7 +406,7 @@ textarea.input { min-height: 80px; resize: none; line-height: 1.4; }
   padding: calc(10px + var(--safe-top)) 16px 10px; background: rgba(247, 247, 245, 0.95); backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
 }
-.topbar .logo { height: 32px; width: auto; display: block; }
+.topbar .logo { height: 22px; width: auto; max-width: 100%; display: block; }
 .topbar .spacer { flex: 1; }
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 10px;
@@ -483,15 +483,3 @@ textarea.input { min-height: 80px; resize: none; line-height: 1.4; }
   .sheet-backdrop { align-items: center; padding: 24px; }
   .sheet { border-radius: 26px; }
 }
-
-/* ---------------- Brand lockup: ನಮ್ಮ CONCRETE + HASSAN ---------------- */
-.brand { display: inline-flex; flex-direction: column; align-items: flex-end; flex: none; line-height: 1; }
-.brand img { display: block; height: 25px; width: auto; }
-.brand-place {
-  display: block; margin-top: 3px;
-  font-family: var(--font-heading); font-weight: 700; font-size: 9.5px; line-height: 1;
-  letter-spacing: 0.46em; margin-right: -0.46em; /* keep the last letter flush with CONCRETE */
-  color: #545454; pointer-events: none; white-space: nowrap;
-}
-.brand.lg img { height: 40px; }
-.brand.lg .brand-place { font-size: 14px; margin-top: 5px; }
