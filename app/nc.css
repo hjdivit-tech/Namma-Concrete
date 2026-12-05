@@ -483,3 +483,15 @@ textarea.input { min-height: 80px; resize: none; line-height: 1.4; }
   .sheet-backdrop { align-items: center; padding: 24px; }
   .sheet { border-radius: 26px; }
 }
+
+/* ---------------- Brand lockup: ನಮ್ಮ CONCRETE + HASSAN ---------------- */
+.brand { display: inline-flex; flex-direction: column; align-items: flex-end; flex: none; line-height: 1; }
+.brand img { display: block; height: 25px; width: auto; }
+.brand-place {
+  display: block; margin-top: 3px;
+  font-family: var(--font-heading); font-weight: 700; font-size: 9.5px; line-height: 1;
+  letter-spacing: 0.46em; margin-right: -0.46em; /* keep the last letter flush with CONCRETE */
+  color: #545454; pointer-events: none; white-space: nowrap;
+}
+.brand.lg img { height: 40px; }
+.brand.lg .brand-place { font-size: 14px; margin-top: 5px; }

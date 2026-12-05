@@ -26,10 +26,10 @@
   </div>
 
   <main class="login-wrap">
-    <img src="Assests/logo-trim.png" alt="Namma Concrete" class="login-logo" style="margin-top:18px" />
+    <div style="margin-top:18px"><span class="brand lg" role="img" aria-label="Namma Concrete Hassan"><img src="Assests/logo-nc.png" alt="" /><span class="brand-place" aria-hidden="true">HASSAN</span></span></div>
     <div class="login-badge"><svg class="ic"><use href="#i-lock"></use></svg></div>
     <h1 class="login-title" data-i18n="login_title">Dealer &amp; Staff Login</h1>
-    <p class="login-sub" data-i18n="login_sub">We'll send a 6-digit code to your WhatsApp.</p>
+    <p class="login-sub" data-i18n="login_sub">We'll send a 6-digit code by SMS to your mobile.</p>
 
     <div id="msg" class="error-box" hidden></div>
     <a id="call-help" class="btn btn-ghost btn-block" data-call hidden style="margin-bottom:16px">
@@ -47,20 +47,20 @@
         </div>
       </label>
       <button id="send-btn" class="btn btn-primary btn-block" type="submit">
-        <svg class="ic sm"><use href="#i-whatsapp"></use></svg> <span data-i18n="send_code">Get code on WhatsApp</span>
+        <svg class="ic sm"><use href="#i-message"></use></svg> <span data-i18n="send_code">Get code by SMS</span>
       </button>
     </form>
 
     <!-- Step 2: code -->
     <form id="code-form" novalidate hidden>
       <p class="muted" style="margin:0 0 16px">
-        <span data-i18n="code_sent_to">Code sent on WhatsApp to</span><br />
+        <span data-i18n="code_sent_to">Code sent by SMS to</span><br />
         <strong id="sent-to" style="color:var(--ink)"></strong>
       </p>
       <label class="field">
         <span data-i18n="enter_code">Enter the 6-digit code</span>
         <input id="code" class="input otp-input" type="text" inputmode="numeric" autocomplete="one-time-code"
-               maxlength="6" pattern="[0-9]{6}" required />
+               maxlength="8" pattern="[0-9]{4,8}" required />
       </label>
       <button id="verify-btn" class="btn btn-primary btn-block" type="submit">
         <span data-i18n="verify">Log in</span>
@@ -85,7 +85,8 @@
     var sendBtn = $("send-btn"), verifyBtn = $("verify-btn"), resendBtn = $("resend-btn");
     var msg = $("msg"), callHelp = $("call-help");
     var phone10 = "", timer = null, cooldown = 0;
-
+    // "sms": code sent by DiOTP through the sms-login function; "test": demo numbers with fixed codes
+    var mode = "sms", requestId = "";
     function showMsg(text, withCall, kind) {
       msg.textContent = text;
       msg.className = kind === "notice" ? "notice-box" : "error-box";
@@ -138,11 +139,36 @@
     }
 
     function errorFor(err) {
-      var m = (err && err.message) || "";
+      var m = (err && (err.code || err.message)) || "";
       if (/NOT_APPROVED|not registered|hook: 403/i.test(m)) return { text: NC.t("err_not_approved"), call: true };
-      if (/rate|too many|seconds|security purposes/i.test(m)) return { text: NC.t("err_wait") };
-      if (/expired|invalid|token/i.test(m)) return { text: NC.t("err_code") };
+      if (/^WAIT$|rate|too many|seconds|security purposes/i.test(m)) return { text: NC.t("err_wait") };
+      if (/BAD_CODE|EXPIRED|expired|invalid|token/i.test(m)) return { text: NC.t("err_code") };
       return { text: NC.t("err_generic") };
+    }
+
+    // Call the sms-login Edge Function. Always resolves to { ok, code?, ... }
+    function smsLogin(body) {
+      return NC.sb.functions.invoke("sms-login", { body: body }).then(function (res) {
+        if (res.error || !res.data) return { ok: false, code: "UNAVAILABLE" };
+        return res.data;
+      }, function () { return { ok: false, code: "UNAVAILABLE" }; });
+    }
+
+    // Ask for a code. Resolves to true when a code is on its way (or this is a demo number).
+    function requestCode() {
+      return smsLogin({ action: "send", phone: "91" + phone10 }).then(function (r) {
+        if (!r.ok) { var e = errorFor(r); showMsg(e.text, e.call); return false; }
+        if (r.mode === "test") {
+          // Demo numbers: Supabase's own test codes (no SMS is sent)
+          mode = "test"; requestId = "";
+          return NC.sb.auth.signInWithOtp({ phone: "+91" + phone10 }).then(function (res) {
+            if (res.error) { var e2 = errorFor(res.error); showMsg(e2.text, e2.call); return false; }
+            return true;
+          });
+        }
+        mode = "sms"; requestId = r.request_id;
+        return true;
+      });
     }
 
     function sendCode() {
@@ -150,28 +176,49 @@
       phone10 = digitsOf(phoneInput.value);
       if (!/^[6-9]\d{9}$/.test(phone10)) { showMsg(NC.t("err_phone")); phoneInput.focus(); return; }
       busy(sendBtn, true, "sending");
-      NC.sb.auth.signInWithOtp({ phone: "+91" + phone10 }).then(function (res) {
+      requestCode().then(function (sent) {
         busy(sendBtn, false);
-        if (res.error) { var e = errorFor(res.error); showMsg(e.text, e.call); return; }
+        if (!sent) return;
         goStep(2);
         startCooldown();
       }, function () { busy(sendBtn, false); showMsg(NC.t("err_generic")); });
     }
 
+    function afterLogin() {
+      return NC.loadProfile().then(function (p) {
+        if (!p) {
+          return NC.sb.auth.signOut().then(function () {
+            busy(verifyBtn, false); goStep(1); showMsg(NC.t("err_no_access"), true);
+          });
+        }
+        location.replace(NC.pageFor(p.role));
+      });
+    }
+
     function verify() {
       clearMsg();
       var code = codeInput.value.replace(/\D/g, "");
-      if (code.length !== 6) { showMsg(NC.t("err_code")); codeInput.focus(); return; }
+      if (code.length < 4) { showMsg(NC.t("err_code")); codeInput.focus(); return; }
       busy(verifyBtn, true, "verifying");
-      NC.sb.auth.verifyOtp({ phone: "+91" + phone10, token: code, type: "sms" }).then(function (res) {
-        if (res.error) { busy(verifyBtn, false); var e = errorFor(res.error); showMsg(e.text, e.call); return; }
-        return NC.loadProfile().then(function (p) {
-          if (!p) {
-            return NC.sb.auth.signOut().then(function () {
-              busy(verifyBtn, false); goStep(1); showMsg(NC.t("err_no_access"), true);
-            });
-          }
-          location.replace(NC.pageFor(p.role));
+
+      if (mode === "test") {
+        NC.sb.auth.verifyOtp({ phone: "+91" + phone10, token: code, type: "sms" }).then(function (res) {
+          if (res.error) { busy(verifyBtn, false); var e = errorFor(res.error); showMsg(e.text, e.call); return; }
+          return afterLogin();
+        }).catch(function () { busy(verifyBtn, false); showMsg(NC.t("err_generic")); });
+        return;
+      }
+
+      smsLogin({ action: "verify", phone: "91" + phone10, request_id: requestId, code: code }).then(function (r) {
+        if (!r.ok || !r.password) {
+          busy(verifyBtn, false);
+          var e = errorFor(r); showMsg(e.text, e.call);
+          codeInput.select();
+          return;
+        }
+        return NC.sb.auth.signInWithPassword({ phone: "+91" + phone10, password: r.password }).then(function (res) {
+          if (res.error) { busy(verifyBtn, false); showMsg(NC.t("err_generic")); return; }
+          return afterLogin();
         });
       }).catch(function () { busy(verifyBtn, false); showMsg(NC.t("err_generic")); });
     }
@@ -179,7 +226,7 @@
     phoneForm.addEventListener("submit", function (e) { e.preventDefault(); sendCode(); });
     codeForm.addEventListener("submit", function (e) { e.preventDefault(); verify(); });
     codeInput.addEventListener("input", function () {
-      codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 6);
+      codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 8);
       if (codeInput.value.length === 6 && !verifyBtn.disabled) verify(); // auto-submit when complete
     });
     $("change-btn").addEventListener("click", function () { clearInterval(timer); clearMsg(); goStep(1); });
@@ -187,10 +234,11 @@
       if (cooldown > 0) return;
       clearMsg();
       resendBtn.disabled = true;
-      NC.sb.auth.signInWithOtp({ phone: "+91" + phone10 }).then(function (res) {
-        if (res.error) { resendBtn.disabled = false; var e = errorFor(res.error); showMsg(e.text, e.call); return; }
+      requestCode().then(function (sent) {
+        if (!sent) { resendBtn.disabled = false; return; }
+        codeInput.value = "";
         startCooldown();
-      });
+      }, function () { resendBtn.disabled = false; showMsg(NC.t("err_generic")); });
     });
     document.addEventListener("nc-lang", function () { if (cooldown <= 0) resendBtn.textContent = NC.t("resend"); });
 
